@@ -67,11 +67,11 @@ function App() {
 
           <div className="about-layout">
             <p className="about-copy">
-              Second-year BSc student in Data Analysis and Artificial Intelligence at
-              Innopolis University. GPA 4.9/5.0, full-tuition scholarship, with the
-              programme taught entirely in English. Project work includes hybrid
-              retrieval, Service Desk categorization and routing, and deploying multiple
-              ML systems through FastAPI, React, Docker and CI.
+              I study Data Analysis and Artificial Intelligence at Innopolis University.
+              One problem I worked on was how to test a detector when the same
+              apartment appears in several floor plans. I kept all versions of
+              each apartment in the same fold so I could measure how well the
+              model handled apartments it had never seen.
             </p>
 
             <dl className="about-facts">

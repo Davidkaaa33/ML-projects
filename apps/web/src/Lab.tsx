@@ -1191,11 +1191,11 @@ function SystemHeader({
         </a>
         <a
           className="utility-button"
-          href="/docs"
+          href="/api/overview"
           target="_blank"
           rel="noreferrer"
         >
-          API
+          API overview
         </a>
       </nav>
     </header>

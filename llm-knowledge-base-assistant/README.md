@@ -1,125 +1,54 @@
-# LLM Knowledge Base Assistant
+# Local document search
 
-Local RAG over TXT/PDF documents with evaluated retrieval, source citations and optional confidence-based abstention.
+This example uses [three short files](data/sample_docs/) about a fictional company. Ask how much annual leave an employee gets and the relevant passage in [company_policy.txt](data/sample_docs/company_policy.txt) says 28 calendar days. Ask who the CEO is and none of the files has the answer.
 
-| | |
-| --- | --- |
-| **Embeddings** | SentenceTransformers |
-| **Search** | FAISS |
-| **Generation** | Qwen via Ollama |
-| **Serving** | FastAPI |
-| **Hit@1** | **81.82%** |
-| **Hit@3** | **100%** |
-| **MRR@3** | **0.9091** |
+[MiniLM](app/embeddings.py) embeds the question and the passages. [FAISS](app/vector_store.py) finds the closest passages. You can inspect them directly or pass them to [Qwen](app/llm.py) for an answer with citations.
 
-## Architecture
+## Try retrieval
 
-```mermaid
-flowchart LR
-    D[TXT / PDF] --> I[Ingestion]
-    I --> C[Sentence-aware chunks]
-    C --> E[SentenceTransformer]
-    E --> F[(FAISS)]
-
-    Q[Question] --> QE[Query embedding]
-    QE --> F
-    F --> R[Top-k chunks]
-    R --> G{Score gate}
-    G -- weak --> A[Abstain]
-    G -- pass --> P[Prompt + context]
-    P --> L[Qwen / Ollama]
-    L --> O[Answer + citations]
-```
-
-## Pipeline
-
-Offline indexing:
-
-```text
-documents → chunking → embeddings → FAISS index + chunk metadata
-```
-
-Online query:
-
-```text
-question → query embedding → retrieval → optional score gate
-         → grounded prompt → local generation → answer + sources
-```
-
-Key modules:
-
-| Path | Responsibility |
-| --- | --- |
-| `app/ingestion.py` | TXT/PDF loading |
-| `app/chunking.py` | sentence-aware chunking |
-| `app/embeddings.py` | embedding model |
-| `app/vector_store.py` | FAISS persistence/search |
-| `app/rag.py` | retrieval + generation orchestration |
-| `app/api.py` | FastAPI service |
-| `eval/` | retrieval, answer, citation and abstention evaluation |
-
-The embedding revision is pinned so committed retrieval metrics do not silently move with an upstream model update.
-
-## Evaluation
-
-Retrieval is evaluated independently from generation on the included labeled question set.
-
-| Metric | Value |
-| --- | ---: |
-| Hit@1 | **81.82%** |
-| Hit@3 | **100%** |
-| MRR@3 | **0.9091** |
-
-Snapshot: `eval/results.json`.
-
-A separate answerable/unanswerable set is used to calibrate an optional retrieval-score threshold:
-
-| Calibration metric | Value |
-| --- | ---: |
-| Threshold | **0.61346** |
-| Balanced accuracy | **90.91%** |
-| Answerable recall | **81.82%** |
-| Unanswerable recall | **100%** |
-
-The threshold is intentionally **not enabled by default** because the calibration set contains only 14 questions.
-
-Enable it explicitly:
-
-```bash
-export RAG_MIN_RETRIEVAL_SCORE="0.61346"
-```
-
-The API exposes the abstention decision and top retrieval score so the trade-off remains observable.
-
-## Run
+Run these commands from `llm-knowledge-base-assistant/` with Python 3.12. The first run downloads the embedding model.
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-
+python -m pip install -r requirements.txt
 python -m app.build_index
-uvicorn app.api:app --reload
+python -m app.retrieval
 ```
 
-For local generation, start Ollama separately and make the configured Qwen model available.
+The [example query](app/retrieval.py) asks what to include in a failure report. It prints each passage with its rank, similarity score, file name and chunk ID.
 
-Tests:
+To try your own documents, add TXT or text-based PDF files to `data/sample_docs/` and rebuild the index. [PDF ingestion](app/ingestion.py) extracts embedded text and skips pages without text. Keep the original three files for the comparison below.
+
+## Ask a question
+
+With Ollama running locally, start the API in the same environment.
 
 ```bash
-pip install -r requirements-dev.txt
-pytest
+ollama pull qwen3.5:4b
+python -m uvicorn app.api:app
 ```
 
-Repository-level reproducibility check:
+In a second terminal, send a request.
 
 ```bash
-make install-rag
-make rag-verify
+curl -s http://localhost:8000/ask \
+  -H 'Content-Type: application/json' \
+  -d '{"question":"How much annual leave does staff receive?","top_k":3}'
 ```
 
-`make rag-verify` rebuilds retrieval artifacts and compares regenerated metrics with committed snapshots.
+The [response](app/api.py) includes the answer, retrieved passages and separate timings for retrieval and generation.
 
-## Limitations
+## When should the assistant decline to answer?
 
-The evaluation and calibration sets are small, retrieval quality is corpus-specific, PDF extraction depends on source quality, and local generation depends on the chosen Qwen model and available hardware. The project demonstrates RAG evaluation and serving discipline rather than broad-domain factual reliability.
+Of the [14 questions](eval/questions.json), 11 have answers in the sample files. A relevant passage ranked first for 9 of those 11 and in the top three for all 11. [MRR@3 was 0.9091](eval/results.json). These scores measure passage retrieval only.
+
+I tried a simple rule on the same 14 questions. If the best match scored below 0.61346, the assistant would skip generation. The rule caught all three unsupported questions, but it also rejected two answerable ones, including the annual leave example above. Its [top score was only 0.518](eval/threshold.json).
+
+The rule is off by default. To reproduce it, set `RAG_MIN_RETRIEVAL_SCORE=0.61346` before starting the API. I would test the threshold on new documents and questions before using it elsewhere.
+
+## Reproduce the results
+
+From the repository root in a Git checkout, run `make install-rag` and then `make rag-verify`. This [rebuilds the index](../Makefile), runs [retrieval evaluation](eval/evaluate_retrieval.py) and [threshold calibration](eval/calibrate_abstention.py), and compares both files with the committed results. No Qwen download is needed.
+
+For the local tests, run `python -m pip install -r requirements-dev.txt` and `python -m pytest -q tests` from this directory.

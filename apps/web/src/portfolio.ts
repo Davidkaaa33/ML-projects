@@ -12,18 +12,18 @@ export type FeaturedProject = {
 export const profile = {
   firstName: "David",
   surname: "Danielian",
-  role: "Machine Learning / Data Science",
+  role: "Machine Learning Engineer",
   summary:
-    "Projects in retrieval, NLP, tabular machine learning and deployable ML systems.",
+    "I work on object detection for floor plans and appointment forecasting for a dental clinic.",
   github: "https://github.com/Davidkaaa33",
   linkedin: "",
   email: "d.danielian@innopolis.university",
   telegram: "https://t.me/Dava_Djan",
   education:
-    "Innopolis University, BSc in Data Analysis and Artificial Intelligence, 2025–2028",
+    "Innopolis University, BSc in Data Analysis and Artificial Intelligence, 2025–2029",
   location: "Innopolis, Russia",
   currentStatus:
-    "Second-year BSc student, GPA 4.9/5.0, full-tuition scholarship, programme taught entirely in English"
+    "Full-tuition scholarship. All courses taught in English."
 };
 
 export const profileName = [profile.firstName, profile.surname]
@@ -35,9 +35,9 @@ export const featuredProjects: FeaturedProject[] = [
     id: "avito",
     title: "Avito Data Science Bootcamp 2026",
     description:
-      "Hybrid retrieval pipeline for service search with a confirmed Recall@50 of 0.831562.",
+      "For each of 2,452 service queries, I selected 50 listings. The platform scored the submission at 0.831562 Recall@50.",
     approach:
-      "BGE-M3, BM25, geography, microcategories, query history and weighted RRF, evaluated with query-disjoint validation and separate tuning and confirmation splits.",
+      "I combined BM25 and BGE-M3 rankings with weighted reciprocal rank fusion. For repeat queries I also looked for listings similar to previous matches.",
     metrics: [{ label: "Recall@50", value: "0.831562" }],
     technologies: ["BGE-M3", "BM25", "RRF", "Retrieval", "NLP"],
     sourceUrl: "https://github.com/Davidkaaa33/avito-ds-bootcamp-2026-solution"
@@ -46,9 +46,9 @@ export const featuredProjects: FeaturedProject[] = [
     id: "postcode",
     title: "PostCode Challenge 2026 (PochtaTech)",
     description:
-      "Team-built ML system for Service Desk categorization and routing. Finished 11th.",
+      "Our team built a tool that routes support tickets and suggests three categories to the operator.",
     approach:
-      "MiniLM, TF-IDF and metadata features, LinearSVC, semantic retrieval and confidence-based review, with similar-ticket search, SLA analysis, Top-3 predictions and difficult-case re-checking through Qwen3-Embedding-4B + LoRA. Served with FastAPI and React.",
+      "We combined MiniLM embeddings, TF-IDF and ticket metadata in a LinearSVC classifier. Operators could review similar tickets before choosing a category.",
     metrics: [{ label: "Place", value: "11th" }],
     technologies: [
       "MiniLM",
@@ -65,9 +65,9 @@ export const featuredProjects: FeaturedProject[] = [
     id: "systems-lab",
     title: "ML Systems Lab",
     description:
-      "Five ML systems combined into one portfolio application: Fraud Detection, Credit Repayment, SMS Spam, T9 Correction and a local RAG system.",
+      "Try correcting a typo, classifying a text message, scoring a transaction or loan, or searching three sample documents.",
     approach:
-      "Serving through FastAPI, React, Docker and CI while keeping the individual systems and their measured results visible.",
+      "The document search found a relevant passage on the first try for 9 of 11 answerable questions. You can inspect the scores for all 14 questions in the lab.",
     metrics: [
       { label: "Fraud ROC-AUC", value: "0.8713" },
       { label: "T9 Top-1", value: "97.75%" },
@@ -81,9 +81,9 @@ export const featuredProjects: FeaturedProject[] = [
     id: "store-order",
     title: "Store Order Management System",
     description:
-      "University team project delivered to MVP v3 with responsibility for both technical work and team coordination.",
+      "I led a team of five students building an order and inventory system for an external client.",
     approach:
-      "Led backlog and sprint planning, task distribution, code review, CI and customer feedback, while contributing to backend, frontend, API work and quality documentation.",
+      "I planned 15 sprints and reviewed changes with the client. We resolved the final ten requests and handed over version 3 with 51 automated tests.",
     metrics: [
       { label: "Role", value: "Team Lead" },
       { label: "Release", value: "MVP v3" }
@@ -134,6 +134,6 @@ export const additionalLearning = [
 ] as const;
 
 export const additionalPractice = [
-  "LeetCode: independent problem solving, alternative solutions, optimization and time/space complexity analysis",
-  "Deep-ML: ML fundamentals practice with algorithm analysis, computational complexity and trade-offs"
+  "LeetCode problems in Python",
+  "Deep-ML exercises in optimization, classification and model evaluation"
 ] as const;

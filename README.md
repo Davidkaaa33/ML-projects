@@ -1,128 +1,53 @@
-# Machine Learning Projects
+# ML Systems Lab
 
-[![Portfolio CI](https://github.com/Davidkaaa33/ML-projects/actions/workflows/ci.yml/badge.svg)](https://github.com/Davidkaaa33/ML-projects/actions/workflows/ci.yml)
-[![RAG Retrieval Evaluation](https://github.com/Davidkaaa33/ML-projects/actions/workflows/rag-evaluation.yml/badge.svg)](https://github.com/Davidkaaa33/ML-projects/actions/workflows/rag-evaluation.yml)
+I use a single FastAPI app to try out five models in the browser. The [React client](apps/web/src/Lab.tsx) shows the prediction for a new input alongside the scores saved during evaluation.
 
-**Resume:** [English (PDF)](David_Danielian_CV_EN_v2.pdf) · [Русский (PDF)](David_Danielian_CV_RU_v2.pdf)
+## Try it locally
 
-## ML Systems Lab
+From the repository root, run `docker compose up --build` and open [the lab](http://localhost:8080/#lab). The first four tools run locally. The document assistant shows saved retrieval results until you connect Ollama.
 
-Five independently evaluated ML systems packaged behind one FastAPI + React product.
+For example, send a sentence with two typos to the [correction endpoint](apps/api/app/main.py).
 
-The focus is the full ML workflow: **data → validation → modeling → held-out evaluation → reproducible artifacts → inference**.
+```bash
+curl -s http://localhost:8080/api/t9/correct \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"I am lerning pythom"}'
+```
 
-| System | What it demonstrates | Result |
+The `corrected` field should read `I am learning python`. The [API test](apps/api/tests/test_api.py) also checks that the response lists both corrections.
+
+## What I measured
+
+| Project | Evaluation | Saved results |
 | --- | --- | --- |
-| [Transaction Risk](bank-transaction-fraud-detection/) | imbalanced classification · feature engineering · threshold tuning | ROC-AUC **0.8713** · PR-AUC **0.3399** |
-| [Credit Repayment](credit-repayment-prediction/) | leakage-safe preprocessing · model selection | ROC-AUC **0.9550** · F1 **0.9162** |
-| [SMS Spam](spam-detector/) | text classification · deduplication · API serving | Precision **1.0000** · F1 **0.7642** |
-| [T9 Correction](T9-typo-correction/) | candidate ranking · typo classification | Top-1 **0.9775** · Top-3 **0.9982** |
-| [Knowledge Assistant](llm-knowledge-base-assistant/) | local RAG · FAISS · citations · abstention | Hit@1 **81.82%** · Hit@3 **100%** · MRR@3 **0.9091** |
+| [Typo correction](T9-typo-correction/) | Rank words from a fixed vocabulary for 1,647 synthetic examples. | [Top-1 **0.9775**, Top-3 **0.9982**](T9-typo-correction/artifacts/candidate_results.json) |
+| [SMS spam](spam-detector/) | Remove duplicate messages before splitting. The classifier caught 81 of 131 spam messages and flagged no legitimate messages. | [Precision **1.0000**, F1 **0.7642**](spam-detector/artifacts/results.json) |
+| [Fraud detection](bank-transaction-fraud-detection/) | Select a random forest by validation PR-AUC and tune its decision threshold for F1. Synthetic transactions. | [ROC-AUC **0.8713**, PR-AUC **0.3399**](bank-transaction-fraud-detection/artifacts/results.json) |
+| [Loan repayment](credit-repayment-prediction/) | Select a model by validation ROC-AUC and score it on the held-out 20% of a synthetic dataset. | [ROC-AUC **0.9550**, F1 **0.9162**](credit-repayment-prediction/artifacts/results.json) |
+| [Document search](llm-knowledge-base-assistant/) | A relevant passage came first for 9 of 11 answerable questions and appeared in the first three for all 11. | [Hit@1 **81.82%**, Hit@3 **100%**, MRR@3 **0.9091**](llm-knowledge-base-assistant/eval/results.json) |
 
-> **External flagship:** [Avito Candidate Retrieval](https://github.com/Davidkaaa33/avito-ds-bootcamp-2026-solution) — BM25 + BGE-M3 + geography + microcategory + query history, **Recall@50 0.831562**.
+The lab loads these numbers from the linked files. Trying a new input leaves them unchanged.
 
-## Workflow
+## Document assistant
 
-```mermaid
-flowchart LR
-    D[Data] --> S[Leakage-aware split]
-    S --> B[Baseline / experiments]
-    B --> M[Validation-led selection]
-    M --> T[Untouched test evaluation]
-    T --> A[Committed artifacts]
-    A --> API[FastAPI]
-    API --> WEB[React / Vite]
-```
+To ask questions in the browser, start Ollama on the host, run `ollama pull qwen3.5:4b`, then use `make app-up-rag` instead of the default Compose command. The RAG container needs to reach Ollama at `host.docker.internal:11434`.
 
-Where a validation set is used, model and threshold decisions are made before the final test split is evaluated.
+For a smaller example, [run retrieval on the three sample files](llm-knowledge-base-assistant/#try-retrieval) with just Python. This skips the web app and the language model.
 
-## Product architecture
+## Checks
 
-```text
-React / Vite
-     │
-     ▼
-Unified FastAPI
-     │
-     ├── Transaction Risk ── sklearn Pipeline
-     ├── Credit Repayment ── sklearn Pipeline
-     ├── SMS Spam ────────── TF-IDF + Naive Bayes
-     ├── T9 Correction ───── deterministic ranking
-     └── Knowledge Assistant ── FAISS + Qwen/Ollama
-```
-
-The application can be run locally using Docker Compose. The heavier RAG runtime is optional.
-
-## Evaluation discipline
-
-- **Fraud:** stratified 60/20/20 split, model selection by validation PR-AUC, threshold tuned on validation F1.
-- **Credit:** stratified 60/20/20 split, model selection by validation ROC-AUC.
-- **Spam:** exact duplicates removed before the 80/20 split to prevent identical train/test samples.
-- **T9:** candidate ranking and typo-type classification are evaluated separately.
-- **RAG:** retrieval is evaluated independently from generation; abstention is calibrated on a separate labeled set.
-
-Synthetic datasets are explicitly labeled as synthetic and are used to demonstrate methodology, not production-domain performance.
-
-## Engineering
-
-| Area | Evidence |
-| --- | --- |
-| Evaluation | held-out metrics · JSON snapshots · retrieval evaluation |
-| Quality | pytest · Ruff · compile checks · API tests |
-| Serving | unified FastAPI gateway · health endpoints |
-| Frontend | React + Vite |
-| Containers | Docker · Compose · non-root runtime |
-| CI | GitHub Actions · dependency auditing |
-| Reproducibility | deterministic splits · committed metrics · Makefile |
-| RAG | pinned embedding revision · citations · abstention calibration |
-
-The local web demo and benchmark evidence are kept separate: reported metrics come from committed evaluation artifacts, not from interactive demo fits.
-
-## Repository map
-
-```text
-apps/
-├── api/                         unified inference gateway
-└── web/                         recruiter-facing UI
-
-bank-transaction-fraud-detection/
-credit-repayment-prediction/
-spam-detector/
-T9-typo-correction/
-llm-knowledge-base-assistant/
-
-scripts/                         repository checks
-.github/workflows/               CI + RAG evaluation
-docker-compose.yml
-Makefile
-```
-
-Each project directory contains a dedicated README with its data, workflow, metrics and limitations.
-
-## Run locally
-
-```bash
-docker compose up --build
-```
-
-Open **http://localhost:8080**.
-
-With local RAG generation:
-
-```bash
-docker compose --profile rag up --build
-```
-
-Quality checks:
+Use Python 3.12 in a virtual environment at the repository root.
 
 ```bash
 make install-check
 make check
 ```
 
-RAG evaluation:
+[CI](.github/workflows/ci.yml) runs the tests and checks the reported scores against the saved results. To rebuild the FAISS index and compare retrieval scores and the abstention threshold with the committed files, run the following in a Git checkout.
 
 ```bash
 make install-rag
 make rag-verify
 ```
+
+The [retrieval check](.github/workflows/rag-evaluation.yml) downloads the embedding model on the first run. It works without Ollama.
